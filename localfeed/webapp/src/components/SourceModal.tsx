@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +43,19 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
   const [interval, setInterval] = useState(editing?.interval_minutes ?? 60);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setName(editing?.name ?? "");
+    setType(editing?.type ?? "rss");
+    setConfig(
+      Object.fromEntries(
+        Object.entries(editing?.config ?? {}).map(([k, v]) => [k, String(v)])
+      )
+    );
+    setEnabled(editing?.enabled ?? true);
+    setInterval(editing?.interval_minutes ?? 60);
+    setError(null);
+  }, [open, editing]);
 
   function setField(key: string, value: string) {
     setConfig((prev) => ({ ...prev, [key]: value }));
