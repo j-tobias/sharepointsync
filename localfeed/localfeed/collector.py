@@ -12,10 +12,10 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from localfeed.engines.bluesky import BlueskyEngine
 from localfeed.engines.email_imap import EmailIMAPEngine
 from localfeed.engines.rss import RSSEngine
-from localfeed.models import FeedItem, Source, make_item_id
+from localfeed.models import FeedItem, PipelineResult, Source, make_item_id
+from localfeed.pipelines import get_pipeline_processor
 
 if TYPE_CHECKING:
-    from localfeed.processor import Processor
     from localfeed.store import Store
 
 logger = logging.getLogger(__name__)
@@ -28,9 +28,8 @@ _ENGINE_MAP = {
 
 
 class Collector:
-    def __init__(self, store: "Store", processor: "Processor", media_dir: str) -> None:
+    def __init__(self, store: "Store", media_dir: str) -> None:
         self._store = store
-        self._processor = processor
         self._media_dir = media_dir
         self._scheduler = AsyncIOScheduler()
 
@@ -81,14 +80,7 @@ class Collector:
             logger.error("Engine error for '%s': %s", source.name, exc)
             return 0
 
-        # Re-read LLM config from DB each cycle so settings changes take effect
-        cfg = await self._store.get_config()
-        if cfg.get("litellm_base_url"):
-            self._processor.update_credentials(
-                cfg["litellm_base_url"],
-                cfg.get("litellm_api_key", self._processor._api_key),
-                cfg.get("litellm_model", self._processor._model),
-            )
+        pipelines = await self._store.get_pipelines_for_source(source_id)
 
         new_count = 0
         collected_at = datetime.now(timezone.utc).isoformat()
@@ -100,7 +92,22 @@ class Collector:
             if await self._store.item_exists(item_id):
                 continue
 
-            result = await self._processor.process(raw)
+            # Apply all enabled pipelines and merge results
+            merged = PipelineResult()
+            for pipeline in pipelines:
+                try:
+                    processor = get_pipeline_processor(pipeline.type, pipeline.config)
+                    result = await processor.process(raw)
+                except Exception as exc:
+                    logger.error("Pipeline '%s' error: %s", pipeline.name, exc)
+                    continue
+                if result.summary:
+                    merged.summary = result.summary
+                if result.category and result.category != "other":
+                    merged.category = result.category
+                merged.tags.extend(result.tags)
+
+            merged.tags = list(dict.fromkeys(merged.tags))[:10]  # dedup, preserve order
 
             feed_item = FeedItem(
                 id=item_id,
@@ -112,9 +119,9 @@ class Collector:
                 author=raw.author,
                 published_at=raw.published_at.isoformat() if raw.published_at else None,
                 collected_at=collected_at,
-                tags=result.tags,
-                summary=result.summary or None,
-                category=result.category,
+                tags=merged.tags,
+                summary=merged.summary or None,
+                category=merged.category,
                 image_url=raw.image_url,
                 image_path=None,
                 raw=raw.raw,

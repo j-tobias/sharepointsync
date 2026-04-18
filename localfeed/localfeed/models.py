@@ -27,13 +27,16 @@ class RawItem:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
-# ── LLM enrichment result ─────────────────────────────────────────────────────
+# ── Pipeline result (replaces ProcessorResult) ────────────────────────────────
 
 @dataclass
-class ProcessorResult:
-    summary: str
-    category: str
-    tags: list[str]
+class PipelineResult:
+    summary: str = ""
+    category: str = "other"
+    tags: list[str] = field(default_factory=list)
+
+
+ProcessorResult = PipelineResult  # backward-compat alias
 
 
 # ── Persisted models (Pydantic, from_attributes for aiosqlite.Row) ────────────
@@ -98,3 +101,29 @@ class FeedResponse(BaseModel):
 
 class MarkReadRequest(BaseModel):
     is_read: bool
+
+
+# ── Pipeline models ───────────────────────────────────────────────────────────
+
+class Pipeline(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    type: str  # 'llm' | future types
+    config: dict[str, Any]
+    enabled: bool = True
+    created_at: str | None = None
+
+
+class PipelineCreate(BaseModel):
+    name: str
+    type: str
+    config: dict[str, Any]
+    enabled: bool = True
+
+
+class PipelineUpdate(BaseModel):
+    name: str | None = None
+    config: dict[str, Any] | None = None
+    enabled: bool | None = None

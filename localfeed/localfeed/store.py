@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+logger = logging.getLogger(__name__)
+
 import aiosqlite
 
-from localfeed.models import FeedItem, Source
+from localfeed.models import FeedItem, Pipeline, Source
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
@@ -49,7 +53,34 @@ CREATE TABLE IF NOT EXISTS app_config (
 CREATE INDEX IF NOT EXISTS idx_feed_source    ON feed_items(source_id);
 CREATE INDEX IF NOT EXISTS idx_feed_collected ON feed_items(collected_at DESC);
 CREATE INDEX IF NOT EXISTS idx_feed_category  ON feed_items(category);
+
+CREATE TABLE IF NOT EXISTS pipelines (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    type TEXT NOT NULL,
+    config TEXT NOT NULL,
+    enabled INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS source_pipeline_assignments (
+    source_id TEXT NOT NULL,
+    pipeline_id TEXT NOT NULL,
+    PRIMARY KEY (source_id, pipeline_id),
+    FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE,
+    FOREIGN KEY (pipeline_id) REFERENCES pipelines(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_spa_pipeline ON source_pipeline_assignments(pipeline_id);
+CREATE INDEX IF NOT EXISTS idx_spa_source   ON source_pipeline_assignments(source_id);
 """
+
+
+def _row_to_pipeline(row: aiosqlite.Row) -> Pipeline:
+    d = dict(row)
+    d["config"] = json.loads(d["config"])
+    d["enabled"] = bool(d["enabled"])
+    return Pipeline.model_validate(d)
 
 
 def _row_to_source(row: aiosqlite.Row) -> Source:
@@ -281,3 +312,139 @@ class Store:
             (key, value),
         )
         await self._db.commit()
+
+    # ── Pipelines ─────────────────────────────────────────────────────────────
+
+    async def get_pipelines(self, enabled_only: bool = False) -> list[Pipeline]:
+        q = "SELECT * FROM pipelines"
+        if enabled_only:
+            q += " WHERE enabled = 1"
+        q += " ORDER BY created_at"
+        async with self._db.execute(q) as cur:
+            rows = await cur.fetchall()
+        return [_row_to_pipeline(r) for r in rows]
+
+    async def get_pipeline(self, pipeline_id: str) -> Pipeline | None:
+        async with self._db.execute(
+            "SELECT * FROM pipelines WHERE id = ?", (pipeline_id,)
+        ) as cur:
+            row = await cur.fetchone()
+        return _row_to_pipeline(row) if row else None
+
+    async def create_pipeline(self, pipeline: Pipeline) -> Pipeline:
+        await self._db.execute(
+            "INSERT INTO pipelines (id, name, type, config, enabled, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                pipeline.id,
+                pipeline.name,
+                pipeline.type,
+                json.dumps(pipeline.config),
+                int(pipeline.enabled),
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+        await self._db.commit()
+        return await self.get_pipeline(pipeline.id)
+
+    async def update_pipeline(self, pipeline_id: str, updates: dict[str, Any]) -> Pipeline | None:
+        fields, values = [], []
+        if "name" in updates:
+            fields.append("name = ?"); values.append(updates["name"])
+        if "config" in updates:
+            fields.append("config = ?"); values.append(json.dumps(updates["config"]))
+        if "enabled" in updates:
+            fields.append("enabled = ?"); values.append(int(updates["enabled"]))
+        if not fields:
+            return await self.get_pipeline(pipeline_id)
+        values.append(pipeline_id)
+        await self._db.execute(
+            f"UPDATE pipelines SET {', '.join(fields)} WHERE id = ?", values
+        )
+        await self._db.commit()
+        return await self.get_pipeline(pipeline_id)
+
+    async def delete_pipeline(self, pipeline_id: str) -> None:
+        await self._db.execute("DELETE FROM pipelines WHERE id = ?", (pipeline_id,))
+        await self._db.commit()
+
+    # ── Pipeline ↔ Source assignments ─────────────────────────────────────────
+
+    async def assign_source_to_pipeline(self, source_id: str, pipeline_id: str) -> None:
+        await self._db.execute(
+            "INSERT OR IGNORE INTO source_pipeline_assignments (source_id, pipeline_id) "
+            "VALUES (?, ?)",
+            (source_id, pipeline_id),
+        )
+        await self._db.commit()
+
+    async def unassign_source_from_pipeline(self, source_id: str, pipeline_id: str) -> None:
+        await self._db.execute(
+            "DELETE FROM source_pipeline_assignments WHERE source_id = ? AND pipeline_id = ?",
+            (source_id, pipeline_id),
+        )
+        await self._db.commit()
+
+    async def get_pipelines_for_source(self, source_id: str) -> list[Pipeline]:
+        async with self._db.execute(
+            "SELECT p.* FROM pipelines p "
+            "JOIN source_pipeline_assignments a ON p.id = a.pipeline_id "
+            "WHERE a.source_id = ? AND p.enabled = 1 "
+            "ORDER BY p.created_at",
+            (source_id,),
+        ) as cur:
+            rows = await cur.fetchall()
+        return [_row_to_pipeline(r) for r in rows]
+
+    async def get_sources_for_pipeline(self, pipeline_id: str) -> list[Source]:
+        async with self._db.execute(
+            "SELECT s.* FROM sources s "
+            "JOIN source_pipeline_assignments a ON s.id = a.source_id "
+            "WHERE a.pipeline_id = ? "
+            "ORDER BY s.created_at",
+            (pipeline_id,),
+        ) as cur:
+            rows = await cur.fetchall()
+        return [_row_to_source(r) for r in rows]
+
+    async def get_all_assignments(self) -> list[dict[str, str]]:
+        async with self._db.execute(
+            "SELECT source_id, pipeline_id FROM source_pipeline_assignments"
+        ) as cur:
+            rows = await cur.fetchall()
+        return [{"source_id": r["source_id"], "pipeline_id": r["pipeline_id"]} for r in rows]
+
+    # ── Migration ─────────────────────────────────────────────────────────────
+
+    async def migrate_pipelines(self) -> None:
+        """On first run: create a default LLM pipeline and assign all sources to it."""
+        async with self._db.execute("SELECT COUNT(*) FROM pipelines") as cur:
+            if (await cur.fetchone())[0] > 0:
+                return
+
+        cfg = await self.get_config()
+        default_config = {
+            "base_url": cfg.get("litellm_base_url", "http://localhost:4100/v1"),
+            "api_key": cfg.get("litellm_api_key", ""),
+            "model": cfg.get("litellm_model", ""),
+            "output_fields": "summary,category,tags",
+        }
+        pipeline_id = str(uuid.uuid4())
+        await self._db.execute(
+            "INSERT INTO pipelines (id, name, type, config, enabled, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (pipeline_id, "Default Enrichment", "llm",
+             json.dumps(default_config), 1,
+             datetime.now(timezone.utc).isoformat()),
+        )
+        async with self._db.execute("SELECT id FROM sources") as cur:
+            source_ids = [r["id"] for r in await cur.fetchall()]
+        for sid in source_ids:
+            await self._db.execute(
+                "INSERT OR IGNORE INTO source_pipeline_assignments (source_id, pipeline_id) "
+                "VALUES (?, ?)", (sid, pipeline_id),
+            )
+        await self._db.commit()
+        logger.info(
+            "Migrated: created default pipeline, assigned %d sources", len(source_ids)
+        )

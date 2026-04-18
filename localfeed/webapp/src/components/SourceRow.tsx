@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Edit2, Trash2, RefreshCw } from "lucide-react";
 import { deleteSource, triggerCollect } from "@/lib/api";
-import type { Source } from "@/lib/types";
+import type { Pipeline, Source } from "@/lib/types";
 
 function relativeTime(iso: string | null): string {
   if (!iso) return "never";
@@ -20,12 +20,13 @@ function relativeTime(iso: string | null): string {
 
 interface Props {
   source: Source;
+  pipelines: Pipeline[];
   onEdit: (source: Source) => void;
   onDeleted: (id: string) => void;
   onCollected: (count: number) => void;
 }
 
-export function SourceRow({ source, onEdit, onDeleted, onCollected }: Props) {
+export function SourceRow({ source, pipelines, onEdit, onDeleted, onCollected }: Props) {
   const [collecting, setCollecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -70,6 +71,18 @@ export function SourceRow({ source, onEdit, onDeleted, onCollected }: Props) {
       </TableCell>
       <TableCell className="text-sm text-muted-foreground">{source.interval_minutes}m</TableCell>
       <TableCell className="text-sm text-muted-foreground">{relativeTime(source.last_collected_at)}</TableCell>
+      <TableCell>
+        <div className="flex flex-wrap gap-1">
+          {pipelines.map((p) => (
+            <Badge key={p.id} variant="secondary" className="text-[10px]">
+              {p.name}
+            </Badge>
+          ))}
+          {pipelines.length === 0 && (
+            <span className="text-xs text-muted-foreground">none</span>
+          )}
+        </div>
+      </TableCell>
       <TableCell>
         <div className="flex gap-1">
           <Button

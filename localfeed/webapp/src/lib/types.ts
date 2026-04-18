@@ -46,6 +46,35 @@ export interface SourceCreate {
   interval_minutes: number;
 }
 
+export type PipelineType = "llm";
+
+export interface Pipeline {
+  id: string;
+  name: string;
+  type: PipelineType;
+  config: Record<string, string | number | boolean>;
+  enabled: boolean;
+  created_at: string | null;
+}
+
+export interface PipelineCreate {
+  name: string;
+  type: PipelineType;
+  config: Record<string, string | number | boolean>;
+  enabled: boolean;
+}
+
+export interface PipelineUpdate {
+  name?: string;
+  config?: Record<string, string | number | boolean>;
+  enabled?: boolean;
+}
+
+export interface Assignment {
+  source_id: string;
+  pipeline_id: string;
+}
+
 export interface FeedParams {
   source_id?: string;
   category?: string;

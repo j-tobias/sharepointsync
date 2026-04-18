@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from localfeed.engines.bluesky import BlueskyEngine
 from localfeed.engines.email_imap import EmailIMAPEngine
 from localfeed.engines.rss import RSSEngine
-from localfeed.models import Source, SourceCreate, SourceUpdate
+from localfeed.models import Pipeline, Source, SourceCreate, SourceUpdate
 
 router = APIRouter(tags=["sources"])
 
@@ -83,6 +83,13 @@ async def delete_source(source_id: str, request: Request) -> None:
         raise HTTPException(status_code=404, detail="Source not found")
     await request.app.state.collector.unschedule_source(source_id)
     await store.delete_source(source_id)
+
+
+@router.get("/sources/{source_id}/pipelines")
+async def get_source_pipelines(source_id: str, request: Request) -> list[Pipeline]:
+    if not await request.app.state.store.get_source(source_id):
+        raise HTTPException(status_code=404, detail="Source not found")
+    return await request.app.state.store.get_pipelines_for_source(source_id)
 
 
 @router.post("/sources/{source_id}/collect")

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSources } from "@/hooks/useSources";
+import { useAllAssignments, usePipelines } from "@/hooks/usePipelines";
 import { SourceModal } from "@/components/SourceModal";
 import { SourceRow } from "@/components/SourceRow";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,17 @@ import type { Source } from "@/lib/types";
 
 export default function SourcesPage() {
   const { data: sources = [], mutate } = useSources();
+  const { data: pipelines = [] } = usePipelines();
+  const { data: assignments = [] } = useAllAssignments();
+
+  const pipelinesBySource = assignments.reduce<Record<string, typeof pipelines>>(
+    (acc, { source_id, pipeline_id }) => {
+      const p = pipelines.find((pl) => pl.id === pipeline_id);
+      if (p) acc[source_id] = [...(acc[source_id] ?? []), p];
+      return acc;
+    },
+    {}
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Source | null>(null);
 
@@ -73,6 +85,7 @@ export default function SourcesPage() {
               <TableHead>Status</TableHead>
               <TableHead>Interval</TableHead>
               <TableHead>Last collected</TableHead>
+              <TableHead>Pipelines</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -81,6 +94,7 @@ export default function SourcesPage() {
               <SourceRow
                 key={source.id}
                 source={source}
+                pipelines={pipelinesBySource[source.id] ?? []}
                 onEdit={openEdit}
                 onDeleted={handleDeleted}
                 onCollected={handleCollected}

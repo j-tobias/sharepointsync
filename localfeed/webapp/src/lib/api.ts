@@ -1,8 +1,12 @@
 import type {
   AppConfig,
+  Assignment,
   FeedItem,
   FeedParams,
   FeedResponse,
+  Pipeline,
+  PipelineCreate,
+  PipelineUpdate,
   Source,
   SourceCreate,
 } from "./types";
@@ -87,6 +91,50 @@ export function updateConfig(data: AppConfig): Promise<AppConfig> {
     method: "PUT",
     body: JSON.stringify(data),
   });
+}
+
+// ── Pipelines ─────────────────────────────────────────────────────────────────
+
+export function getPipelines(): Promise<Pipeline[]> {
+  return request<Pipeline[]>("/api/pipelines");
+}
+
+export function createPipeline(data: PipelineCreate): Promise<Pipeline> {
+  return request<Pipeline>("/api/pipelines", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updatePipeline(id: string, data: PipelineUpdate): Promise<Pipeline> {
+  return request<Pipeline>(`/api/pipelines/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export function deletePipeline(id: string): Promise<void> {
+  return request<void>(`/api/pipelines/${id}`, { method: "DELETE" });
+}
+
+export function getPipelineSources(pipelineId: string): Promise<Source[]> {
+  return request<Source[]>(`/api/pipelines/${pipelineId}/sources`);
+}
+
+export function assignSourceToPipeline(pipelineId: string, sourceId: string): Promise<void> {
+  return request<void>(`/api/pipelines/${pipelineId}/sources/${sourceId}`, { method: "POST" });
+}
+
+export function unassignSourceFromPipeline(pipelineId: string, sourceId: string): Promise<void> {
+  return request<void>(`/api/pipelines/${pipelineId}/sources/${sourceId}`, { method: "DELETE" });
+}
+
+export function getAllAssignments(): Promise<Assignment[]> {
+  return request<Assignment[]>("/api/pipelines/assignments/all");
+}
+
+export function getSourcePipelines(sourceId: string): Promise<Pipeline[]> {
+  return request<Pipeline[]>(`/api/sources/${sourceId}/pipelines`);
 }
 
 export function getImageUrl(image_path: string | null): string | null {

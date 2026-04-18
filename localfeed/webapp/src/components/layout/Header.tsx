@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Rss, Settings, LayoutList } from "lucide-react";
+import { LayoutList, Rss, Settings, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const nav = [
   { href: "/", label: "Feed", icon: LayoutList },
   { href: "/sources", label: "Sources", icon: Rss },
+  { href: "/pipelines", label: "Pipelines", icon: Workflow },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
