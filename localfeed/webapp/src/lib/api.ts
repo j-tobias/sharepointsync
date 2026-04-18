@@ -99,6 +99,10 @@ export function getPipelines(): Promise<Pipeline[]> {
   return request<Pipeline[]>("/api/pipelines");
 }
 
+export function getPipeline(id: string): Promise<Pipeline> {
+  return request<Pipeline>(`/api/pipelines/${id}`);
+}
+
 export function createPipeline(data: PipelineCreate): Promise<Pipeline> {
   return request<Pipeline>("/api/pipelines", {
     method: "POST",

@@ -1,11 +1,20 @@
 import useSWR from "swr";
 import {
   getAllAssignments,
+  getPipeline,
   getPipelineSources,
   getPipelines,
   getSourcePipelines,
 } from "@/lib/api";
 import type { Assignment, Pipeline, Source } from "@/lib/types";
+
+export function usePipeline(id: string | null) {
+  return useSWR<Pipeline>(
+    id ? `/api/pipelines/${id}` : null,
+    () => getPipeline(id!),
+    { refreshInterval: 0 }
+  );
+}
 
 export function usePipelines() {
   return useSWR<Pipeline[]>("/api/pipelines", getPipelines, { refreshInterval: 30_000 });
