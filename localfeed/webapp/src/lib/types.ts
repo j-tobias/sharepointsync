@@ -1,0 +1,58 @@
+export type SourceType = "rss" | "bluesky" | "email";
+
+export interface Source {
+  id: string;
+  name: string;
+  type: SourceType;
+  config: Record<string, string | number | boolean>;
+  enabled: boolean;
+  interval_minutes: number;
+  last_collected_at: string | null;
+  created_at: string;
+}
+
+export interface FeedItem {
+  id: string;
+  source_id: string;
+  source_type: SourceType;
+  title: string | null;
+  content: string;
+  url: string | null;
+  author: string | null;
+  published_at: string | null;
+  collected_at: string;
+  tags: string[];
+  summary: string | null;
+  category: string | null;
+  image_url: string | null;
+  image_path: string | null;
+  is_read: boolean;
+}
+
+export interface FeedResponse {
+  items: FeedItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export type AppConfig = Record<string, string>;
+
+export interface SourceCreate {
+  name: string;
+  type: SourceType;
+  config: Record<string, string | number | boolean>;
+  enabled: boolean;
+  interval_minutes: number;
+}
+
+export interface FeedParams {
+  source_id?: string;
+  category?: string;
+  tag?: string;
+  search?: string;
+  sort?: string;
+  order?: string;
+  page?: number;
+  limit?: number;
+}

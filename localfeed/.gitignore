@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+data/localfeed.db
+data/media/
+!data/.gitkeep
+!data/media/images/.gitkeep
+webapp/node_modules/
+webapp/.next/
+.DS_Store
+._.DS_Store
+*.egg-info/
+dist/
