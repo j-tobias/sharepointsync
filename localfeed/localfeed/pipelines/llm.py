@@ -48,7 +48,7 @@ class LLMPipelineProcessor(PipelineProcessor):
 
         title = item.title or "(no title)"
         content = item.content[:2000] if item.content else ""
-        prompt = prompt_tmpl.format(title=title, content=content)
+        prompt = prompt_tmpl.replace("{title}", title).replace("{content}", content)
 
         try:
             client = AsyncOpenAI(base_url=base_url, api_key=api_key)
