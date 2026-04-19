@@ -264,11 +264,15 @@ export default function PipelineDetailPage() {
             value={cfg.prompt ?? ""}
             onChange={(e) => setField("prompt", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            Use <code className="font-mono">{"{title}"}</code> and{" "}
-            <code className="font-mono">{"{content}"}</code> as placeholders.
-            The response must be valid JSON matching your output fields.
-          </p>
+          <div className="text-xs text-muted-foreground space-y-1">
+            <p>Available variables:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {["{title}", "{content}", "{url}", "{author}", "{source_type}", "{published_at}", "{raw}"].map((v) => (
+                <code key={v} className="font-mono rounded bg-muted px-1 py-0.5">{v}</code>
+              ))}
+            </div>
+            <p>The response must be valid JSON matching your output fields.</p>
+          </div>
         </div>
       </section>
 
