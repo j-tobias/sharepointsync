@@ -31,34 +31,42 @@ function formatDate(iso: string | null) {
 
 function PipelineCard({ output }: { output: PipelineOutput }) {
   const { name, summary, category, tags, ...rest } = output;
-  const extraKeys = Object.keys(rest).filter((k) => rest[k] !== "" && rest[k] !== null);
+  const extraKeys = Object.keys(rest).filter((k) => rest[k] !== "" && rest[k] !== null && rest[k] !== undefined);
+  const hasStructured = summary || (category && category !== "other") || (tags && tags.length > 0) || extraKeys.length > 0;
 
   return (
     <div className="rounded-lg border p-4 space-y-3">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{name}</p>
-      {summary && <p className="text-sm leading-relaxed">{summary}</p>}
-      <div className="flex flex-wrap gap-2">
-        {category && (
-          <Badge
-            variant="outline"
-            className={cn("text-xs", CATEGORY_COLORS[category] ?? CATEGORY_COLORS.other)}
-          >
-            {category}
-          </Badge>
-        )}
-        {tags?.map((t) => (
-          <Badge key={t} variant="secondary" className="text-xs">{t}</Badge>
-        ))}
-      </div>
-      {extraKeys.length > 0 && (
-        <dl className="space-y-1 text-xs text-muted-foreground">
-          {extraKeys.map((k) => (
-            <div key={k} className="flex gap-2">
-              <dt className="font-medium capitalize">{k}:</dt>
-              <dd>{String(rest[k])}</dd>
+      {hasStructured ? (
+        <>
+          {summary && <p className="text-sm leading-relaxed">{summary}</p>}
+          {(category || (tags && tags.length > 0)) && (
+            <div className="flex flex-wrap gap-2">
+              {category && category !== "other" && (
+                <Badge variant="outline" className={cn("text-xs", CATEGORY_COLORS[category] ?? CATEGORY_COLORS.other)}>
+                  {category}
+                </Badge>
+              )}
+              {tags?.map((t) => (
+                <Badge key={t} variant="secondary" className="text-xs">{t}</Badge>
+              ))}
             </div>
-          ))}
-        </dl>
+          )}
+          {extraKeys.length > 0 && (
+            <dl className="space-y-1 text-xs text-muted-foreground">
+              {extraKeys.map((k) => (
+                <div key={k} className="flex gap-2">
+                  <dt className="font-medium capitalize">{k}:</dt>
+                  <dd>{String(rest[k])}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </>
+      ) : (
+        <pre className="text-xs text-muted-foreground overflow-x-auto whitespace-pre-wrap break-words">
+          {JSON.stringify(rest, null, 2)}
+        </pre>
       )}
     </div>
   );

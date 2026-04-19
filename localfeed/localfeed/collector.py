@@ -104,7 +104,7 @@ class Collector:
                     continue
                 pipeline_outputs[pipeline.id] = {
                     "name": pipeline.name,
-                    **vars(result),
+                    **result.raw_output,
                 }
                 if result.summary:
                     merged.summary = result.summary

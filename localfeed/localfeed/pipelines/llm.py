@@ -81,6 +81,7 @@ class LLMPipelineProcessor(PipelineProcessor):
                     if "tags" in output_fields
                     else []
                 ),
+                raw_output=data,
             )
         except Exception as exc:
             logger.warning("LLM pipeline failed for '%s': %s", item.title, exc)

@@ -34,6 +34,7 @@ class PipelineResult:
     summary: str = ""
     category: str = "other"
     tags: list[str] = field(default_factory=list)
+    raw_output: dict[str, Any] = field(default_factory=dict)
 
 
 ProcessorResult = PipelineResult  # backward-compat alias
