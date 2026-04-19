@@ -46,9 +46,18 @@ class LLMPipelineProcessor(PipelineProcessor):
             if f.strip()
         }
 
-        title = item.title or "(no title)"
-        content = item.content[:2000] if item.content else ""
-        prompt = prompt_tmpl.replace("{title}", title).replace("{content}", content)
+        placeholders = {
+            "title": item.title or "(no title)",
+            "content": item.content[:2000] if item.content else "",
+            "url": item.url or "",
+            "author": item.author or "",
+            "source_type": item.source_type,
+            "published_at": item.published_at.isoformat() if item.published_at else "",
+            "raw": json.dumps(item.raw, ensure_ascii=False),
+        }
+        prompt = prompt_tmpl
+        for key, value in placeholders.items():
+            prompt = prompt.replace(f"{{{key}}}", value)
 
         try:
             client = AsyncOpenAI(base_url=base_url, api_key=api_key)
