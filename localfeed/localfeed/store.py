@@ -95,6 +95,7 @@ def _row_to_feed_item(row: aiosqlite.Row) -> FeedItem:
     d["tags"] = json.loads(d["tags"]) if d["tags"] else []
     d["raw"] = json.loads(d["raw"]) if d["raw"] else {}
     d["is_read"] = bool(d["is_read"])
+    d["pipeline_outputs"] = json.loads(d["pipeline_outputs"]) if d.get("pipeline_outputs") else {}
     return FeedItem.model_validate(d)
 
 
@@ -111,6 +112,13 @@ class Store:
         self._db.row_factory = aiosqlite.Row
         await self._db.executescript(_SCHEMA)
         await self._db.commit()
+        try:
+            await self._db.execute(
+                "ALTER TABLE feed_items ADD COLUMN pipeline_outputs TEXT DEFAULT '{}'"
+            )
+            await self._db.commit()
+        except Exception:
+            pass  # column already exists
 
     async def close(self) -> None:
         if self._db:
@@ -254,8 +262,8 @@ class Store:
                 "INSERT OR IGNORE INTO feed_items "
                 "(id, source_id, source_type, title, content, url, author, "
                 "published_at, collected_at, tags, summary, category, "
-                "image_url, image_path, raw, is_read) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "image_url, image_path, raw, is_read, pipeline_outputs) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     item.id,
                     item.source_id,
@@ -273,6 +281,7 @@ class Store:
                     item.image_path,
                     json.dumps(item.raw),
                     int(item.is_read),
+                    json.dumps(item.pipeline_outputs),
                 ),
             )
             inserted += cur.rowcount

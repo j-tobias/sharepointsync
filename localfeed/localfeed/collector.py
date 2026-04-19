@@ -94,6 +94,7 @@ class Collector:
 
             # Apply all enabled pipelines and merge results
             merged = PipelineResult()
+            pipeline_outputs: dict = {}
             for pipeline in pipelines:
                 try:
                     processor = get_pipeline_processor(pipeline.type, pipeline.config)
@@ -101,6 +102,10 @@ class Collector:
                 except Exception as exc:
                     logger.error("Pipeline '%s' error: %s", pipeline.name, exc)
                     continue
+                pipeline_outputs[pipeline.id] = {
+                    "name": pipeline.name,
+                    **vars(result),
+                }
                 if result.summary:
                     merged.summary = result.summary
                 if result.category and result.category != "other":
@@ -125,6 +130,7 @@ class Collector:
                 image_url=raw.image_url,
                 image_path=None,
                 raw=raw.raw,
+                pipeline_outputs=pipeline_outputs,
             )
 
             await self._store.save_items([feed_item])

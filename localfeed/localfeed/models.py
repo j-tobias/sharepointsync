@@ -73,6 +73,7 @@ class FeedItem(BaseModel):
     image_path: str | None = None
     is_read: bool = False
     raw: dict[str, Any] = {}
+    pipeline_outputs: dict[str, Any] = {}
 
 
 # ── API request/response shapes ───────────────────────────────────────────────
