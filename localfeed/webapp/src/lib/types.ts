@@ -27,6 +27,16 @@ export interface FeedItem {
   image_url: string | null;
   image_path: string | null;
   is_read: boolean;
+  pipeline_outputs: Record<string, PipelineOutput>;
+  raw: Record<string, unknown>;
+}
+
+export interface PipelineOutput {
+  name: string;
+  summary?: string;
+  category?: string;
+  tags?: string[];
+  [key: string]: unknown;
 }
 
 export interface FeedResponse {

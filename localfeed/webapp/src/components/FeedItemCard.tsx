@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ExternalLink, CheckCheck, Circle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,37 +58,26 @@ export function FeedItemCard({ item, sourceName, onUpdate }: Props) {
       <CardContent className="p-4">
         <div className="flex gap-4">
           {imgSrc && (
-            <img
-              src={imgSrc}
-              alt=""
-              className="h-20 w-28 shrink-0 rounded object-cover"
-              onError={(e) => (e.currentTarget.style.display = "none")}
-            />
+            <Link href={`/feed/${item.id}`} className="shrink-0">
+              <img
+                src={imgSrc}
+                alt=""
+                className="h-20 w-28 rounded object-cover"
+                onError={(e) => (e.currentTarget.style.display = "none")}
+              />
+            </Link>
           )}
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-start justify-between gap-2">
-              <div className="min-w-0">
+              <Link href={`/feed/${item.id}`} className="min-w-0 flex-1 hover:opacity-80">
                 {item.title ? (
-                  <h3 className="line-clamp-2 font-medium leading-snug">
-                    {item.url ? (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline"
-                      >
-                        {item.title}
-                      </a>
-                    ) : (
-                      item.title
-                    )}
-                  </h3>
+                  <h3 className="line-clamp-2 font-medium leading-snug">{item.title}</h3>
                 ) : (
                   <p className="line-clamp-2 text-sm text-muted-foreground">
                     {item.content.slice(0, 160)}
                   </p>
                 )}
-              </div>
+              </Link>
               <div className="flex shrink-0 gap-1">
                 {item.url && (
                   <a href={item.url} target="_blank" rel="noopener noreferrer">
