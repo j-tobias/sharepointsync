@@ -58,6 +58,7 @@ class Collector:
             args=[source.id],
             replace_existing=True,
             next_run_time=datetime.now(timezone.utc),
+            max_instances=1,
         )
         logger.info("Scheduled source '%s' every %d min", source.name, source.interval_minutes)
 
@@ -76,6 +77,17 @@ class Collector:
         if not engine_cls:
             logger.error("Unknown source type: %s", source.type)
             return 0
+
+        if source.type == "instagram":
+            import json as _json
+            from copy import copy as _copy
+            creds = await self._store.get_instagram_credentials()
+            if not creds:
+                logger.warning("No Instagram credentials configured — skipping '%s'", source.name)
+                return 0
+            src = _copy(source)
+            src.config = {**source.config, "_credentials_pool": _json.dumps(creds)}
+            source = src
 
         engine = engine_cls(source)
         try:

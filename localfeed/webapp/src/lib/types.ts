@@ -48,6 +48,11 @@ export interface FeedResponse {
 
 export type AppConfig = Record<string, string>;
 
+export interface InstagramCredential {
+  username: string;
+  password: string;
+}
+
 export interface SourceCreate {
   name: string;
   type: SourceType;

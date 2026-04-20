@@ -4,6 +4,7 @@ import type {
   FeedItem,
   FeedParams,
   FeedResponse,
+  InstagramCredential,
   Pipeline,
   PipelineCreate,
   PipelineUpdate,
@@ -90,6 +91,19 @@ export function updateConfig(data: AppConfig): Promise<AppConfig> {
   return request<AppConfig>("/api/config", {
     method: "PUT",
     body: JSON.stringify(data),
+  });
+}
+
+// ── Instagram credentials ─────────────────────────────────────────────────────
+
+export function getInstagramCredentials(): Promise<InstagramCredential[]> {
+  return request<InstagramCredential[]>("/api/instagram/credentials");
+}
+
+export function setInstagramCredentials(creds: InstagramCredential[]): Promise<InstagramCredential[]> {
+  return request<InstagramCredential[]>("/api/instagram/credentials", {
+    method: "PUT",
+    body: JSON.stringify(creds),
   });
 }
 

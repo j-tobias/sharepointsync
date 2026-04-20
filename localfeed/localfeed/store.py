@@ -322,6 +322,16 @@ class Store:
         )
         await self._db.commit()
 
+    async def get_instagram_credentials(self) -> list[dict[str, str]]:
+        raw = await self.get_config_value("instagram_credentials", "[]")
+        try:
+            return json.loads(raw)
+        except Exception:
+            return []
+
+    async def set_instagram_credentials(self, creds: list[dict[str, str]]) -> None:
+        await self.set_config("instagram_credentials", json.dumps(creds))
+
     # ── Pipelines ─────────────────────────────────────────────────────────────
 
     async def get_pipelines(self, enabled_only: bool = False) -> list[Pipeline]:

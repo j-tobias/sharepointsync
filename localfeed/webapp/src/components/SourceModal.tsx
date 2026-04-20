@@ -101,7 +101,7 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
 
           <div className="space-y-1">
             <Label>Type</Label>
-            <Select value={type} onValueChange={(v) => { if (v) { setType(v as SourceType); setConfig({}); } }}>
+            <Select value={type} onValueChange={(v) => { if (v) { setType(v as SourceType); setConfig(v === "rsshub" ? { base_url: "http://localhost:1200" } : {}); } }}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -213,26 +213,11 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
 
           {type === "instagram" && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>Username</Label>
-                  <Input
-                    value={config.username ?? ""}
-                    onChange={(e) => setField("username", e.target.value)}
-                    placeholder="your_username"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>Password</Label>
-                  <Input
-                    type="password"
-                    value={config.password ?? ""}
-                    onChange={(e) => setField("password", e.target.value)}
-                  />
-                </div>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                Credentials are managed globally in Settings → Instagram Accounts.
+              </p>
               <div className="space-y-1">
-                <Label>Target account <span className="text-muted-foreground text-xs">(optional, defaults to own)</span></Label>
+                <Label>Target account <span className="text-muted-foreground text-xs">(optional)</span></Label>
                 <Input
                   value={config.target_username ?? ""}
                   onChange={(e) => setField("target_username", e.target.value)}
