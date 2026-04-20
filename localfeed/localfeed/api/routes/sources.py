@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from localfeed.engines.bluesky import BlueskyEngine
 from localfeed.engines.email_imap import EmailIMAPEngine
+from localfeed.engines.instagram import InstagramEngine
 from localfeed.engines.rss import RSSEngine
 from localfeed.models import Pipeline, Source, SourceCreate, SourceUpdate
 
@@ -15,6 +16,7 @@ _ENGINE_MAP = {
     "rss": RSSEngine,
     "bluesky": BlueskyEngine,
     "email": EmailIMAPEngine,
+    "instagram": InstagramEngine,
 }
 
 

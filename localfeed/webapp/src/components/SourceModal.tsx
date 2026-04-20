@@ -109,6 +109,7 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
                 <SelectItem value="rss">RSS / Atom</SelectItem>
                 <SelectItem value="bluesky">Bluesky</SelectItem>
                 <SelectItem value="email">Email (IMAP)</SelectItem>
+                <SelectItem value="instagram">Instagram</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -205,6 +206,35 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
                   onCheckedChange={(v) => setField("ssl", v ? "true" : "false")}
                 />
                 <Label>Use SSL</Label>
+              </div>
+            </>
+          )}
+
+          {type === "instagram" && (
+            <>
+              <div className="space-y-1">
+                <Label>Username</Label>
+                <Input
+                  value={config.username ?? ""}
+                  onChange={(e) => setField("username", e.target.value)}
+                  placeholder="@username or username"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Max posts</Label>
+                <Input
+                  type="number"
+                  value={config.max_posts ?? "10"}
+                  onChange={(e) => setField("max_posts", e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Cookies file <span className="text-muted-foreground">(optional, for private accounts)</span></Label>
+                <Input
+                  value={config.cookies_file ?? ""}
+                  onChange={(e) => setField("cookies_file", e.target.value)}
+                  placeholder="/path/to/cookies.txt"
+                />
               </div>
             </>
           )}
