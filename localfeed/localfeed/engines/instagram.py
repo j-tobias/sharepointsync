@@ -2,87 +2,83 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
-from functools import partial
+import os
 
 from localfeed.engines.base import SourceEngine
 from localfeed.models import RawItem
+from localfeed.settings import Settings
 
 logger = logging.getLogger(__name__)
+
+
+def _session_path(source_id: str) -> str:
+    data_dir = os.path.dirname(Settings().db_path)
+    sessions_dir = os.path.join(data_dir, "instagram_sessions")
+    os.makedirs(sessions_dir, exist_ok=True)
+    return os.path.join(sessions_dir, f"{source_id}.json")
 
 
 class InstagramEngine(SourceEngine):
     def validate_config(self) -> None:
         if not self.source.config.get("username"):
             raise ValueError("Instagram source requires 'username'")
+        if not self.source.config.get("password"):
+            raise ValueError("Instagram source requires 'password'")
 
     async def collect(self) -> list[RawItem]:
-        username = str(self.source.config["username"]).lstrip("@")
-        max_posts = int(self.source.config.get("max_posts", 10))
-        cookies_file = self.source.config.get("cookies_file") or None
-
-        try:
-            import yt_dlp  # noqa: F401
-        except ImportError:
-            logger.error("yt-dlp is not installed; cannot collect Instagram source")
-            return []
-
-        ydl_opts: dict = {
-            "quiet": True,
-            "no_warnings": True,
-            "skip_download": True,
-            "playlistend": max_posts,
-            "extract_flat": False,
-        }
-        if cookies_file:
-            ydl_opts["cookiefile"] = cookies_file
-
-        url = f"https://www.instagram.com/{username}/"
         loop = asyncio.get_event_loop()
         try:
-            info = await loop.run_in_executor(
-                None, partial(self._extract, ydl_opts, url)
-            )
+            return await loop.run_in_executor(None, self._collect_sync)
         except Exception as exc:
-            logger.error("Instagram fetch failed for @%s: %s", username, exc)
+            logger.error("Instagram collect failed for %s: %s",
+                         self.source.config.get("username"), exc)
             return []
 
-        entries = info.get("entries") or ([info] if info.get("id") else [])
+    def _collect_sync(self) -> list[RawItem]:
+        from instagrapi import Client
+
+        username = str(self.source.config["username"])
+        password = str(self.source.config["password"])
+        target = str(self.source.config.get("target_username") or username)
+        max_posts = int(self.source.config.get("max_posts", 10))
+        session_file = _session_path(self.source.id)
+
+        cl = Client()
+        if os.path.exists(session_file):
+            try:
+                cl.load_settings(session_file)
+                cl.login(username, password)
+            except Exception:
+                logger.warning("Instagram session invalid for %s, re-logging in", username)
+                cl = Client()
+                cl.login(username, password)
+        else:
+            cl.login(username, password)
+        cl.dump_settings(session_file)
+
+        user_id = cl.user_id_from_username(target)
+        medias = cl.user_medias(user_id, max_posts)
+
         items: list[RawItem] = []
-        for entry in entries:
-            if not entry:
-                continue
-            caption = entry.get("description") or entry.get("title") or ""
-            post_url = entry.get("webpage_url") or entry.get("url") or ""
-            thumbnails = entry.get("thumbnails") or []
-            thumbnail = entry.get("thumbnail") or (thumbnails[-1].get("url") if thumbnails else None)
-            published_at: datetime | None = None
-            if ud := entry.get("upload_date"):  # YYYYMMDD
-                try:
-                    published_at = datetime(
-                        int(ud[:4]), int(ud[4:6]), int(ud[6:]), tzinfo=timezone.utc
-                    )
-                except ValueError:
-                    pass
+        for m in medias:
+            thumb: str | None = None
+            if m.thumbnail_url:
+                thumb = str(m.thumbnail_url)
+            elif m.resources:
+                thumb = str(m.resources[0].thumbnail_url)
             items.append(RawItem(
                 source_id=self.source.id,
                 source_type="instagram",
-                content=caption,
+                content=m.caption_text or "",
                 title=None,
-                url=post_url,
-                author=entry.get("uploader") or entry.get("uploader_id") or username,
-                published_at=published_at,
-                image_url=thumbnail,
+                url=f"https://www.instagram.com/p/{m.code}/",
+                author=target,
+                published_at=m.taken_at,
+                image_url=thumb,
                 raw={
-                    "id": entry.get("id"),
-                    "like_count": entry.get("like_count"),
-                    "comment_count": entry.get("comment_count"),
+                    "id": str(m.id),
+                    "like_count": m.like_count,
+                    "comment_count": m.comment_count,
                 },
             ))
         return items
-
-    @staticmethod
-    def _extract(opts: dict, url: str) -> dict:
-        import yt_dlp
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            return ydl.extract_info(url, download=False) or {}

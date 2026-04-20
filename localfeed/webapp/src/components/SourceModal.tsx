@@ -110,6 +110,7 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
                 <SelectItem value="bluesky">Bluesky</SelectItem>
                 <SelectItem value="email">Email (IMAP)</SelectItem>
                 <SelectItem value="instagram">Instagram</SelectItem>
+                <SelectItem value="rsshub">RSSHub</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -212,12 +213,30 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
 
           {type === "instagram" && (
             <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Username</Label>
+                  <Input
+                    value={config.username ?? ""}
+                    onChange={(e) => setField("username", e.target.value)}
+                    placeholder="your_username"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Password</Label>
+                  <Input
+                    type="password"
+                    value={config.password ?? ""}
+                    onChange={(e) => setField("password", e.target.value)}
+                  />
+                </div>
+              </div>
               <div className="space-y-1">
-                <Label>Username</Label>
+                <Label>Target account <span className="text-muted-foreground text-xs">(optional, defaults to own)</span></Label>
                 <Input
-                  value={config.username ?? ""}
-                  onChange={(e) => setField("username", e.target.value)}
-                  placeholder="@username or username"
+                  value={config.target_username ?? ""}
+                  onChange={(e) => setField("target_username", e.target.value)}
+                  placeholder="natgeo"
                 />
               </div>
               <div className="space-y-1">
@@ -228,12 +247,24 @@ export function SourceModal({ open, onClose, onSaved, editing }: Props) {
                   onChange={(e) => setField("max_posts", e.target.value)}
                 />
               </div>
+            </>
+          )}
+
+          {type === "rsshub" && (
+            <>
               <div className="space-y-1">
-                <Label>Cookies file <span className="text-muted-foreground">(optional, for private accounts)</span></Label>
+                <Label>Base URL</Label>
                 <Input
-                  value={config.cookies_file ?? ""}
-                  onChange={(e) => setField("cookies_file", e.target.value)}
-                  placeholder="/path/to/cookies.txt"
+                  value={config.base_url ?? "http://localhost:1200"}
+                  onChange={(e) => setField("base_url", e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Route</Label>
+                <Input
+                  value={config.route ?? ""}
+                  onChange={(e) => setField("route", e.target.value)}
+                  placeholder="/instagram/user/natgeo"
                 />
               </div>
             </>

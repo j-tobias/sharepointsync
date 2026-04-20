@@ -8,6 +8,7 @@ from localfeed.engines.bluesky import BlueskyEngine
 from localfeed.engines.email_imap import EmailIMAPEngine
 from localfeed.engines.instagram import InstagramEngine
 from localfeed.engines.rss import RSSEngine
+from localfeed.engines.rsshub import RSSHubEngine
 from localfeed.models import Pipeline, Source, SourceCreate, SourceUpdate
 
 router = APIRouter(tags=["sources"])
@@ -17,6 +18,7 @@ _ENGINE_MAP = {
     "bluesky": BlueskyEngine,
     "email": EmailIMAPEngine,
     "instagram": InstagramEngine,
+    "rsshub": RSSHubEngine,
 }
 
 

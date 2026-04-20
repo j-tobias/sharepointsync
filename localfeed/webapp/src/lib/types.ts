@@ -1,4 +1,4 @@
-export type SourceType = "rss" | "bluesky" | "email" | "instagram";
+export type SourceType = "rss" | "bluesky" | "email" | "instagram" | "rsshub";
 
 export interface Source {
   id: string;

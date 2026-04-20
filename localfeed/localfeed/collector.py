@@ -13,6 +13,7 @@ from localfeed.engines.bluesky import BlueskyEngine
 from localfeed.engines.email_imap import EmailIMAPEngine
 from localfeed.engines.instagram import InstagramEngine
 from localfeed.engines.rss import RSSEngine
+from localfeed.engines.rsshub import RSSHubEngine
 from localfeed.models import FeedItem, PipelineResult, Source, make_item_id
 from localfeed.pipelines import get_pipeline_processor
 
@@ -26,6 +27,7 @@ _ENGINE_MAP = {
     "bluesky": BlueskyEngine,
     "email": EmailIMAPEngine,
     "instagram": InstagramEngine,
+    "rsshub": RSSHubEngine,
 }
 
 
